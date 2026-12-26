@@ -1,0 +1,12 @@
+# First day of each lunar month in Pakistan, as announced by the Central Ruet-e-Hilal Committee.
+# After each announcement, add one line at the end. Example: Shaban 1448 = 10 January 2027
+# Month names: Muharram, Safar, Rabi al-Awwal, Rabi al-Thani, Jumada al-Ula, Jumada al-Thaniya,
+# Rajab, Shaban, Ramadan, Shawwal, Dhul Qadah, Dhul Hijjah
+
+Muharram 1448 = 17 June 2026
+Safar 1448 = 16 July 2026
+Rabi al-Awwal 1448 = 15 August 2026
+Rabi al-Thani 1448 = 14 September 2026
+Jumada al-Ula 1448 = 13 October 2026
+Jumada al-Thaniya 1448 = 12 November 2026
+Rajab 1448 = 11 December 2026
