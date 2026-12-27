@@ -2,7 +2,9 @@
 name: Moon date
 on:
   schedule:
-    # once a day, 12:37 PM in Pakistan
+    # 2:07 AM in Pakistan, after the committee's late-night announcement
+    - cron: "7 21 * * *"
+    # 12:37 PM in Pakistan: tries again only if the night check was not sure
     - cron: "37 7 * * *"
   workflow_dispatch:
     inputs:
@@ -49,72 +51,4 @@ jobs:
 
           def outlet(name):
               n = name.lower()
-              return next((k for k, p in OUTLETS.items() if re.search(r"(?<![a-z])(?:" + p + r")", n)), None)
-
-          def vote(title, month):
-              """True = sighted, False = not sighted, None = says nothing about this month's moon in Pakistan."""
-              t = title.lower()
-              if not re.search(WORDS[month], t) or not re.search(r"moon|crescent|chand", t) or re.search(ELSEWHERE, t): return None
-              if re.search(r"\bbe (?:sighted|seen)|\bif\b|\?|\bwhen\b|likely|chance", t): return None
-              if re.search(r"\b(?:not|isn'?t|wasn'?t|un) ?(?:yet )?(?:been )?(?:sighted|seen)|\bno (?:moon|crescent)", t): return False
-              return True if re.search(r"\b(?:sighted|seen)\b", t) else None
-
-          def items(url):
-              try:
-                  q = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (moon date checker for a free prayer widget)"})
-                  root = X.fromstring(urllib.request.urlopen(q, timeout=30).read())
-              except Exception as e:
-                  print("  could not read", urllib.parse.urlparse(url).netloc, "-", e); return
-              for i in root.iter("item"):
-                  s = i.find("source"); title = i.findtext("title") or ""
-                  try: when = email.utils.parsedate_to_datetime(i.findtext("pubDate")).astimezone(PKT)
-                  except Exception: continue
-                  yield title, (s.text if s is not None else urllib.parse.urlparse(url).netloc), when
-
-          def decide(news, month, evening):
-              """evening = date of the 29th. Counts one vote per outlet, from that evening to the next evening."""
-              a = D.datetime.combine(evening, D.time(17), PKT); b = a + D.timedelta(hours=24); votes = {}
-              for title, source, when in news:
-                  o, v = outlet(source), vote(title, month)
-                  if o and v is not None and a <= when <= b:
-                      print("  %-18s %s  %s" % (o, "SIGHTED    " if v else "NOT SIGHTED", title)); votes.setdefault(o, set()).add(v)
-              yes = sum(v == {True} for v in votes.values()); no = sum(v == {False} for v in votes.values())
-              print("  outlets: sighted %d, not sighted %d" % (yes, no))
-              return True if yes >= 2 and not no else False if no >= 2 and not yes else None
-
-          def collect(month, evening):
-              word = {8: "Ramazan", 9: "Shawwal", 11: "Zilhaj", 10: "Zilqad"}.get(month, NAMES[month].split()[0])
-              for q in ("%s moon sighted Ruet-e-Hilal" % word, "%s moon Pakistan" % word):
-                  q += " after:%s before:%s" % (evening - D.timedelta(1), evening + D.timedelta(3))
-                  yield from items("https://news.google.com/rss/search?" + urllib.parse.urlencode({"q": q, "hl": "en-PK", "gl": "PK", "ceid": "PK:en"}))
-              for f in FEEDS: yield from items(f)
-
-          def main():
-              have = read(); last = max(have); now = D.datetime.now(PKT)
-              if "--test" in sys.argv:                                         # check the newest known month again, change nothing
-                  m = last % 12; ev = have[last - 1] + D.timedelta(28); r = decide(collect(m, ev), m, ev)
-                  got = None if r is None else have[last - 1] + D.timedelta(29 if r else 30)
-                  print("TEST %s: robot says %s, file says %s" % (NAMES[m], got, have[last])); return 0 if got == have[last] else 1
-              i, start = last + 1, have[last]; evening = start + D.timedelta(28)
-              if now.date() <= evening: print("Next check:", evening + D.timedelta(1)); return 0
-              r = decide(collect(i % 12, evening), i % 12, evening)
-              if r is None:
-                  print("Not sure about", NAMES[i % 12]); late = now.date() >= evening + D.timedelta(2)
-                  if late: print("::error::Please add the start of %s %d to %s by hand" % (NAMES[i % 12], i // 12, FILE))
-                  return 1 if late else 0                                      # a failed run makes GitHub send an email
-              first = start + D.timedelta(29 if r else 30)
-              line = "%s %d = %d %s" % (NAMES[i % 12], i // 12, first.day, first.strftime("%B %Y"))
-              text = open(FILE, encoding="utf-8").read().rstrip("\n")
-              open(FILE, "w", encoding="utf-8").write(text + "\n" + line + "\n"); print("ADDED", line); return 0
-
-          if __name__ == "__main__": sys.exit(main())
-          PYTHON_END
-          python3 -u /tmp/moon.py ${{ inputs.test && '--test' || '' }}
-      - name: Save the new date
-        run: |
-          git diff --quiet && exit 0
-          git config user.name "Moon date robot"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -am "Add new lunar month"
-          git push
-
+              return next((k for k, p in OUTLETS.items() if re.search(r"(?<![a-
